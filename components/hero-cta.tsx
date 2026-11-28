@@ -5,8 +5,8 @@ import { useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
 
 /**
- * The landing page is a static prerender, so the CTA reads optimistic cookies
- * client-side: submitted browsers (itb_applied) see "View your application",
+ * The CTA reads optimistic cookies client-side: submitted browsers
+ * (itb_applied) see "View your application",
  * returning browsers (itb_auth_hint) see "Continue your application", and
  * everyone else sees "Begin your application". Labels and destination only —
  * the proxy and sign-in page handle the rest.
@@ -19,15 +19,16 @@ const getSnapshot = () => {
   return "new";
 };
 
-export function HeroCta() {
+export function HeroCta({ archived }: { archived: boolean }) {
   const state = useSyncExternalStore(subscribeNoop, getSnapshot, getServerSnapshot);
 
   const onClick = () => track("hero_cta_clicked", { state });
 
-  if (state === "applied") {
+  if (archived || state === "applied") {
     return (
       <Link
         href="/dashboard"
+        prefetch={false}
         className="btn-primary px-8 py-3.5 text-[17px]"
         onClick={onClick}
       >
@@ -38,6 +39,7 @@ export function HeroCta() {
   return (
     <Link
       href="/apply"
+      prefetch={false}
       className="btn-primary px-8 py-3.5 text-[17px]"
       onClick={onClick}
     >

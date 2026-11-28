@@ -3,6 +3,11 @@
 export const EVENT_START = new Date(
   process.env.NEXT_PUBLIC_EVENT_START ?? "2026-11-13",
 );
+const EVENT_END = Date.parse("2026-11-16T00:00:00-08:00");
+
+export function eventHasEnded(now = Date.now()): boolean {
+  return now >= EVENT_END;
+}
 
 /** Priority-round deadline — earlier applications land in the first decision wave. */
 export function priorityDeadline(): Date | null {

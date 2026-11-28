@@ -1,11 +1,12 @@
 import Image from "next/image";
+import { connection } from "next/server";
 import { Brand } from "@/components/brand";
 import { ApplicationTimeline, type TimelineItem } from "@/components/application-timeline";
 import { HeaderAuthLink } from "@/components/header-auth-link";
 import { HeroCta } from "@/components/hero-cta";
-import { getApplicationWindow } from "@/lib/application-window";
 import {
   closeDateLabel,
+  eventHasEnded,
   EVENT_START,
   finalDecisionsLabel,
   priorityDeadline,
@@ -13,19 +14,23 @@ import {
   priorityDecisionsLabel,
 } from "@/lib/config";
 
-// The application deadline is admin-managed at runtime, so this page must not
-// freeze it into a static build artifact.
-export const dynamic = "force-dynamic";
-
 /**
  * Deliberately minimal: the event site (immersethebay.org) carries the
  * marketing story. This page has two jobs — start an application, and show
  * the application timeline. Nothing else.
  */
 const INITIAL_TIMELINE_NOW = Date.now();
+const ARCHIVED_APPLICATION_DEADLINE = new Date("2026-10-27T23:59:59-07:00");
 
 export default async function LandingPage() {
-  const applicationWindow = await getApplicationWindow();
+  const archived = eventHasEnded();
+  let deadline: Date | null = ARCHIVED_APPLICATION_DEADLINE;
+  if (!archived) {
+    // The admin-managed deadline must stay live until the event is over.
+    await connection();
+    const { getApplicationWindow } = await import("@/lib/application-window");
+    deadline = (await getApplicationWindow()).deadline;
+  }
   const eventStart = new Date(`${EVENT_START.toISOString().slice(0, 10)}T00:00:00-08:00`);
   const timeline: TimelineItem[] = [
     {
@@ -41,10 +46,10 @@ export default async function LandingPage() {
       at: priorityDeadline()?.getTime() ?? eventStart.getTime(),
     },
     {
-      date: closeDateLabel(applicationWindow.deadline),
+      date: closeDateLabel(deadline),
       title: "Final round closes",
-      note: `Decisions by ${finalDecisionsLabel(applicationWindow.deadline)}`,
-      at: applicationWindow.deadline?.getTime() ?? eventStart.getTime(),
+      note: `Decisions by ${finalDecisionsLabel(deadline)}`,
+      at: deadline?.getTime() ?? eventStart.getTime(),
     },
     {
       date: "November 13–15",
@@ -129,11 +134,13 @@ export default async function LandingPage() {
             </h1>
 
             <div className="mt-9">
-              <HeroCta />
+              <HeroCta archived={archived} />
             </div>
-            <p className="mt-3.5 font-mono text-[13.5px] text-moonlit/70">
-              under 10 minutes · auto-saves
-            </p>
+            {!archived && (
+              <p className="mt-3.5 font-mono text-[13.5px] text-moonlit/70">
+                under 10 minutes · auto-saves
+              </p>
+            )}
           </div>
 
           <div className="pb-16 sm:pb-24">
